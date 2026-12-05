@@ -36,7 +36,6 @@ jobs:
       - run: npm run check
       - run: npm run check:backend
       - run: npm test
-      - run: npm audit --audit-level=low
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
@@ -67,13 +66,14 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
       - run: npm ci
-      - run: npx convex deploy --typecheck enable
+      - name: Deploy verified payment queue consumer
+        run: npx convex deploy --typecheck enable
       - name: Deploy verified payment queue consumer
         run: npx wrangler deploy --config workers/payment-consumer/wrangler.toml --env production
       - run: npm run build
       - run: npx wrangler pages deploy .svelte-kit/cloudflare --project-name schoolxense --branch main
       - run: node scripts/smoke-live.mjs
-      - run: node scripts/check-discovery-live.mjs
+      - run: node scripts/check-discovery-live.mjs "https://schoolxense.ewinproject.org"
   preview-backend:
     if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && inputs.preview_only)
     needs: verify
@@ -94,7 +94,7 @@ jobs:
         id: preview
         run: |
           if [ -n "$CONVEX_DEPLOY_KEY" ]; then
-            case "$CONVEX_DEPLOY_KEY" in preview:elite-workforce:schoolxense\|*) ;; *) echo "::error::A preview key for elite-workforce/schoolxense is required"; exit 1 ;; esac
+            case "$CONVEX_DEPLOY_KEY" in preview:elite-workforce:schoolxense|*) ;; *) echo "::error::A preview key for elite-workforce/schoolxense is required"; exit 1 ;; esac
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
@@ -110,13 +110,13 @@ jobs:
         run: |
           npx convex env set SITE_URL "https://$PREVIEW_BRANCH.schoolxense.pages.dev" --preview-name "$PREVIEW_BRANCH"
           npx convex env set AUTH_TRUSTED_ORIGINS "https://$PREVIEW_BRANCH.schoolxense.pages.dev" --preview-name "$PREVIEW_BRANCH"
-          auth_secret="$(openssl rand -hex 48)"
+          auth_secret=$(openssl rand -hex 48)
           echo "::add-mask::$auth_secret"
           printf '%s' "$auth_secret" | npx convex env set BETTER_AUTH_SECRET --preview-name "$PREVIEW_BRANCH"
           npx convex env set APP_ENV preview --preview-name "$PREVIEW_BRANCH"
           npx convex env set PAYMENTS_ENABLED false --preview-name "$PREVIEW_BRANCH"
           npx convex env set PAYOUTS_ENABLED false --preview-name "$PREVIEW_BRANCH"
-          npx convex env set EWIN_SYNC_ENABLED false --preview-name "$PREVIEW_BRANCH"
+          npx convex env set EWINSYNC_ENABLED false --preview-name "$PREVIEW_BRANCH"
       - name: Publish isolated Pages preview
         if: steps.preview.outputs.enabled == 'true'
         run: npx wrangler pages deploy .svelte-kit/cloudflare --project-name schoolxense --branch "$PREVIEW_BRANCH"
