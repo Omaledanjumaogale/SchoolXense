@@ -18,6 +18,7 @@ import type * as components_ from "../components.js";
 import type * as crons from "../crons.js";
 import type * as disputes from "../disputes.js";
 import type * as ecosystem from "../ecosystem.js";
+import type * as ewin from "../ewin.js";
 import type * as emailDelivery from "../emailDelivery.js";
 import type * as family from "../family.js";
 import type * as gateways from "../gateways.js";
@@ -66,6 +67,7 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   disputes: typeof disputes;
   ecosystem: typeof ecosystem;
+  ewin: typeof ewin;
   emailDelivery: typeof emailDelivery;
   family: typeof family;
   gateways: typeof gateways;
