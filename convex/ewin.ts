@@ -17,7 +17,7 @@ const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 type EwinIdentity = { subject: string; email: string; name: string; handle?: string; referralCode?: string; platformId: string };
 
-export const redeem = action({
+export const redeem: ReturnType<typeof action> = action({
   args: { ticket: v.string() },
   handler: async (ctx, { ticket }) => {
     if (!ticket || ticket.length > 4096) throw new Error('EWIN_SSO_INVALID_TICKET');
@@ -32,7 +32,7 @@ export const redeem = action({
     if (!body?.ok || !body.identity || body.identity.platformId !== PLATFORM_ID) throw new Error('EWIN_SSO_REJECTED');
     const email = body.identity.email.toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !body.identity.subject) throw new Error('EWIN_SSO_REJECTED');
-    return await ctx.runMutation(internal.ewin.completeSignIn, {
+    return await ctx.runMutation((internal as any).ewin.completeSignIn, {
       subject: body.identity.subject,
       email,
       name: (body.identity.name || email.split('@')[0]).slice(0, 120),
