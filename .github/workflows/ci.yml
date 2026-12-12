@@ -1,9 +1,9 @@
 name: SchoolXense CI and production
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
     inputs:
       preview_only:
@@ -45,7 +45,7 @@ jobs:
           name: browser-results
           path: test-results/
   deploy:
-    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request' && !inputs.preview_only
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.preview_only
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 20
