@@ -1,4 +1,6 @@
 import type { Handle } from '@sveltejs/kit/hooks';
+import * as env from '$app/env/private';
+import * as pub from '$app/env/public';
 import { redirect } from '@sveltejs/kit';
 import {privatePath} from '#lib/seo';
 
@@ -17,8 +19,8 @@ const LEGACY: [RegExp, string][] = [
 ];
 
 export const handle: Handle = async ({ event, resolve }) => {
-	const runtime=event.platform?.env as Record<string,unknown>|undefined;
-	if(runtime?.APP_ENV==='preview'&&(typeof runtime.PUBLIC_CONVEX_URL!=='string'||!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)?\.convex\.cloud$/.test(runtime.PUBLIC_CONVEX_URL)||/(adjoining-dalmatian-113|tacit-snail-617)/.test(runtime.PUBLIC_CONVEX_URL)))return new Response('Preview backend isolation has not been configured.',{status:503,headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex'}});
+	const isPreview=env.APP_ENV==='preview';
+	if(isPreview&&(typeof pub.PUBLIC_CONVEX_URL!=='string'||!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)?\.convex\.cloud$/.test(pub.PUBLIC_CONVEX_URL)||/(adjoining-dalmatian-113|tacit-snail-617)/.test(pub.PUBLIC_CONVEX_URL)))return new Response('Preview backend isolation has not been configured.',{status:503,headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex'}});
 	event.locals.requestId = crypto.randomUUID();
 	const { pathname, host } = event.url;
 
@@ -33,7 +35,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const publicImage = pathname.startsWith('/api/images/') && event.request.method === 'GET' && [200,304].includes(response.status) && response.headers.get('Cache-Control')?.startsWith('public,') && !response.headers.has('Set-Cookie');
 	if ((pathname.startsWith('/api/') && !publicImage) || /\/(admin-login|login|signup|welcome|reset-password|forgot-password|home|ops|inst|wallet|checkout|practice|settings|sessions|threads|tutor-bundle|studio|teams|tasks|contracts|referrals|family|record|review|plan|packs|offers|requests|payouts|earn|skills|notifications|certificates|attempt|book)(\/|$)/.test(pathname)) response.headers.set('Cache-Control', 'private, no-store');
 	response.headers.set('X-Request-Id', event.locals.requestId);
-	if ((privatePath(pathname) && !publicImage) || runtime?.APP_ENV === 'preview' || event.url.hostname.endsWith('.schoolxense.pages.dev'))response.headers.set('X-Robots-Tag','noindex, nofollow');
+	if ((privatePath(pathname) && !publicImage) || isPreview || event.url.hostname.endsWith('.schoolxense.pages.dev'))response.headers.set('X-Robots-Tag','noindex, nofollow');
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 	response.headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=()');

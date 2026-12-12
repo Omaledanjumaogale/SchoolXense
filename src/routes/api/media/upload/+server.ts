@@ -1,4 +1,5 @@
 import { json } from '@sveltejs/kit';
+import * as env from '$app/env/private';
 import type { RequestHandler } from './$types';
 import { authenticatedClient, assertSameOrigin } from '#lib/server/convex';
 import { secret, readGrant, validMagic } from '#lib/server/media';
@@ -8,7 +9,7 @@ export const PUT: RequestHandler = async event => {
  const grant=await readGrant(event.url.searchParams.get('grant')??'',secret(event));
  const profile=await client.query(api.portal.profile,{});
  if(profile?._id!==grant.ownerId || (grant.kind==='image' && !profile.roles.includes('staff'))) return json({message:'Upload forbidden.'},{status:403});
- const bucket=grant.kind==='image'?event.platform?.env?.IMAGES:event.platform?.env?.DOCUMENTS;
+ const bucket=(grant.kind==='image'?env.IMAGES:env.DOCUMENTS) as unknown as {get:(key:string)=>Promise<unknown>;put:(key:string,value:Uint8Array,options?:{httpMetadata:{contentType:string}})=>Promise<unknown>;delete:(key:string)=>Promise<void>}|undefined;
  if(!bucket) return json({message:'Media storage is unavailable.'},{status:503});
  if(event.request.headers.get('content-type')!==grant.contentType) return json({message:'File type mismatch.'},{status:400});
  // Stream with a hard bound instead of trusting Content-Length.
